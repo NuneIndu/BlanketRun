@@ -1,51 +1,69 @@
-// apiClient.js — Single Source of Truth for Blanket Run API Contract
+
 const API_BASE = "http://localhost:8080/api";
 
 async function request(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-    ...options,
+  const response = await fetch(`${API_BASE}${path}`, {
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    },
+    ...options
   });
 
-  let data = null;
-  try {
-    data = await res.json();
-  } catch {
-    data = null;
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(data?.message || `Request failed: ${response.status}`);
   }
 
-  if (!res.ok) {
-    const err = new Error(data?.message || `Request failed (${res.status})`);
-    err.status = res.status;
-    err.data = data;
-    throw err;
-  }
   return data;
 }
 
 const api = {
-  // Donations
   getDonations: () => request("/donations"),
+
   addDonation: (payload) =>
-    request("/donations", { method: "POST", body: JSON.stringify(payload) }),
-
-  // Shelter Requests
-  getRequests: () => request("/requests"),
-  createRequest: (payload) =>
-    request("/requests", { method: "POST", body: JSON.stringify(payload) }),
-  updateRequest: (id, payload) =>
-    request(`/requests/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
-
-  // Pickups
-  getPickups: () => request("/pickups"),
-  claimPickup: (id, volunteerId) =>
-    request(`/pickups/${id}/claim`, {
+    request("/donations", {
       method: "POST",
-      body: JSON.stringify({ volunteerId }),
+      body: JSON.stringify(payload)
     }),
-  updatePickupStatus: (id, status) =>
-    request(`/pickups/${id}/status`, {
+
+  getRequests: () => request("/requests"),
+
+  createRequest: (payload) =>
+    request("/requests", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    }),
+
+  updateRequest: (id, payload) =>
+    request(`/requests/${id}`, {
       method: "PUT",
-      body: JSON.stringify({ status }),
+      body: JSON.stringify(payload)
     }),
+
+  getPickups: () => request("/pickups"),
+
+  generatePickups: () =>
+    request("/matches/generate", {
+      method: "POST"
+    }),
+
+  claimPickup: (pickup, volunteerName) =>
+    request("/pickups", {
+      method: "POST",
+      body: JSON.stringify({
+        id: pickup.id,
+        donationId: pickup.donationId,
+        shelterName: pickup.shelterName,
+        volunteerName: volunteerName,
+        quantity: pickup.quantity
+      })
+    }),
+
+  updatePickupStatus: (id, status) =>
+    request(
+      `/pickups/${id}/status?status=${encodeURIComponent(status)}`,
+      { method: "PUT" }
+    )
 };

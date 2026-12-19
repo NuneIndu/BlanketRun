@@ -1,408 +1,176 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
   <title>Blanket Run — Winter Donation Coordination</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
+
 <body class="bg-light">
 
   <nav class="navbar navbar-dark bg-dark mb-4">
     <div class="container">
       <span class="navbar-brand fw-bold">Blanket Run</span>
+
       <div class="d-flex flex-wrap gap-2 align-items-center">
-        <span id="connectionBadge" class="badge bg-secondary">Connecting...</span>
-        <button class="btn btn-sm btn-outline-light" onclick="showTab('donations')">Donations</button>
-        <button class="btn btn-sm btn-outline-light" onclick="showTab('requests')">Shelter Requests</button>
-        <button class="btn btn-sm btn-outline-light" onclick="showTab('pickups')">Volunteer Pickups</button>
+        <span id="connectionBadge" class="badge bg-secondary">
+          Connecting...
+        </span>
+
+        <button class="btn btn-sm btn-outline-light" onclick="showTab('donations')">
+          Donations
+        </button>
+
+        <button class="btn btn-sm btn-outline-light" onclick="showTab('requests')">
+          Shelter Requests
+        </button>
+
+        <button class="btn btn-sm btn-outline-light" onclick="showTab('pickups')">
+          Volunteer Pickups
+        </button>
       </div>
     </div>
   </nav>
 
   <div class="container pb-5">
-    <!-- Global Alert Banner -->
-    <div id="alertBox" class="d-none alert alert-dismissible fade show" role="alert">
+
+    <div id="alertBox" class="d-none alert" role="alert">
       <span id="alertText"></span>
-      <button type="button" class="btn-close" onclick="hideAlert()"></button>
+      <button type="button" class="btn-close float-end" onclick="hideAlert()"></button>
     </div>
 
-    <!-- DONATIONS TAB -->
+    <!-- DONATIONS -->
+
     <section id="tab-donations">
+
       <h3 class="mb-3">Collection Point Inventory</h3>
+
       <div class="card mb-4 shadow-sm">
         <div class="card-body">
+
           <form id="donationForm" class="row g-3">
+
             <div class="col-md-4">
-              <input id="dPoint" class="form-control" placeholder="Collection Point (e.g. Benz Circle Hub)" required />
+              <input id="dPoint" class="form-control" placeholder="Donor Name" required>
             </div>
+
             <div class="col-md-3">
               <select id="dType" class="form-select">
                 <option value="BLANKET">BLANKET</option>
                 <option value="JACKET">JACKET</option>
               </select>
             </div>
+
             <div class="col-md-2">
-              <input id="dQty" type="number" min="1" value="10" class="form-control" required />
+              <input id="dQty" type="number" min="1" value="10" class="form-control" required>
             </div>
+
             <div class="col-md-3">
-              <button id="dSubmitBtn" type="submit" class="btn btn-primary w-100">Add Donation</button>
+              <button id="dSubmitBtn" type="submit" class="btn btn-primary w-100">
+                Add Donation
+              </button>
             </div>
+
           </form>
         </div>
       </div>
+
       <div class="table-responsive">
-        <table class="table table-bordered table-striped bg-white align-middle">
+        <table class="table table-bordered table-striped bg-white">
           <thead class="table-dark">
-            <tr><th>ID</th><th>Collection Point</th><th>Item</th><th>Total</th><th>Available</th><th>Location</th><th>Status</th></tr>
+            <tr>
+              <th>ID</th>
+              <th>Donor Name</th>
+              <th>Item</th>
+              <th>Quantity</th>
+              <th>Location</th>
+            </tr>
           </thead>
+
           <tbody id="donationsTable"></tbody>
         </table>
       </div>
+
     </section>
 
-    <!-- SHELTER REQUESTS TAB -->
+    <!-- SHELTER REQUESTS -->
+
     <section id="tab-requests" class="d-none">
+
       <h3 class="mb-3">Shelter Requests & Dynamic Needs</h3>
+
       <div class="card mb-4 shadow-sm">
         <div class="card-body">
+
           <form id="requestForm" class="row g-3">
+
             <div class="col-md-4">
-              <input id="rShelter" class="form-control" placeholder="Shelter Name" required />
+              <input id="rShelter" class="form-control" placeholder="Shelter Name" required>
             </div>
+
             <div class="col-md-3">
               <select id="rType" class="form-select">
                 <option value="BLANKET">BLANKET</option>
                 <option value="JACKET">JACKET</option>
               </select>
             </div>
+
             <div class="col-md-2">
-              <input id="rQty" type="number" min="1" value="20" class="form-control" required />
+              <input id="rQty" type="number" min="1" value="20" class="form-control" required>
             </div>
+
             <div class="col-md-3">
-              <button id="rSubmitBtn" type="submit" class="btn btn-primary w-100">Submit Request</button>
+              <button id="rSubmitBtn" type="submit" class="btn btn-primary w-100">
+                Submit Request
+              </button>
             </div>
+
           </form>
         </div>
       </div>
+
       <div id="requestsList" class="row g-3"></div>
+
     </section>
 
-    <!-- VOLUNTEER PICKUPS TAB -->
+    <!-- VOLUNTEER PICKUPS -->
+
     <section id="tab-pickups" class="d-none">
-      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+
+      <div class="d-flex flex-wrap justify-content-between
+            align-items-center mb-3 gap-2">
+
         <h3>Volunteer Pickups</h3>
+
         <div class="d-flex align-items-center gap-2">
-          <label class="fw-bold mb-0">Acting as:</label>
+
+          <label class="fw-bold">Acting as:</label>
+
           <select id="volunteerSelect" class="form-select w-auto">
             <option value="Volunteer-A">Volunteer-A</option>
             <option value="Volunteer-B">Volunteer-B</option>
           </select>
-          <button class="btn btn-sm btn-outline-secondary" onclick="syncAll()">Refresh</button>
+
+          <button class="btn btn-sm btn-outline-secondary" onclick="syncAll()">
+            Refresh
+          </button>
+
         </div>
       </div>
+
       <div id="pickupsList" class="row g-3"></div>
+
     </section>
+
   </div>
 
-  <script>
-    // ==========================================
-    // 1. API Client (Locked JSON Contract)
-    // ==========================================
-    const API_BASE = "http://localhost:8080/api";
+  <script src="apiClient.js"></script>
+  <script src="app.js"></script>
 
-    async function request(path, options = {}) {
-      const res = await fetch(`${API_BASE}${path}`, {
-        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
-        ...options,
-      });
-
-      let data = null;
-      try { data = await res.json(); } catch { data = null; }
-
-      if (!res.ok) {
-        const err = new Error(data?.message || `Request failed (${res.status})`);
-        err.status = res.status;
-        err.data = data;
-        throw err;
-      }
-      return data;
-    }
-
-    const api = {
-      getDonations: () => request("/donations"),
-      addDonation: (payload) => request("/donations", { method: "POST", body: JSON.stringify(payload) }),
-      getRequests: () => request("/requests"),
-      createRequest: (payload) => request("/requests", { method: "POST", body: JSON.stringify(payload) }),
-      updateRequest: (id, payload) => request(`/requests/${id}`, { method: "PUT", body: JSON.stringify(payload) }),
-      getPickups: () => request("/pickups"),
-      claimPickup: (id, volunteerId) => request(`/pickups/${id}/claim`, { method: "POST", body: JSON.stringify({ volunteerId }) }),
-      updatePickupStatus: (id, status) => request(`/pickups/${id}/status`, { method: "PUT", body: JSON.stringify({ status }) }),
-    };
-
-    // ==========================================
-    // 2. App State & UI Logic
-    // ==========================================
-    const volunteerSelect = document.getElementById("volunteerSelect");
-    volunteerSelect.value = localStorage.getItem("blanketRunVolunteerId") || "Volunteer-A";
-    volunteerSelect.addEventListener("change", () => {
-      localStorage.setItem("blanketRunVolunteerId", volunteerSelect.value);
-      renderPickups();
-    });
-
-    const MOCK_FALLBACK = {
-      donations: [
-        { donationId: "DON-101", collectionPoint: "Benz Circle Hub", itemType: "BLANKET", quantity: 30, availableQuantity: 20, location: "Vijayawada", status: "AVAILABLE" }
-      ],
-      requests: [
-        { requestId: "REQ-201", shelterName: "Hope Night Shelter", itemType: "BLANKET", requestedQuantity: 20, reservedQuantity: 10, deliveredQuantity: 0, location: "Vijayawada", status: "PARTIALLY_CLAIMED" }
-      ],
-      pickups: [
-        { pickupId: "PKP-301", donationId: "DON-101", requestId: "REQ-201", volunteerId: null, quantity: 10, status: "AVAILABLE", claimedAt: null }
-      ]
-    };
-
-    let state = JSON.parse(JSON.stringify(MOCK_FALLBACK));
-
-    function showAlert(type, text) {
-      const box = document.getElementById("alertBox");
-      box.className = `alert alert-${type} alert-dismissible fade show`;
-      document.getElementById("alertText").textContent = text;
-    }
-
-    function hideAlert() {
-      document.getElementById("alertBox").classList.add("d-none");
-    }
-
-    function setLoading(btn, isLoading, label) {
-      if (!btn) return;
-      btn.disabled = isLoading;
-      btn.textContent = isLoading ? "Processing..." : label;
-    }
-
-    function showTab(tab) {
-      ["donations", "requests", "pickups"].forEach((t) => {
-        document.getElementById(`tab-${t}`).classList.toggle("d-none", t !== tab);
-      });
-      hideAlert();
-    }
-
-    async function syncAll() {
-      const badge = document.getElementById("connectionBadge");
-      try {
-        const [donations, requests, pickups] = await Promise.all([
-          api.getDonations(),
-          api.getRequests(),
-          api.getPickups(),
-        ]);
-        state = { donations, requests, pickups };
-        badge.className = "badge bg-success";
-        badge.textContent = "Backend Connected";
-      } catch {
-        badge.className = "badge bg-warning text-dark";
-        badge.textContent = "Preview Mode (Offline)";
-      }
-      renderDonations();
-      renderRequests();
-      renderPickups();
-    }
-
-    function renderDonations() {
-      document.getElementById("donationsTable").innerHTML = state.donations.map((d) => `
-        <tr>
-          <td><code>${d.donationId}</code></td>
-          <td>${d.collectionPoint}</td>
-          <td>${d.itemType}</td>
-          <td>${d.quantity}</td>
-          <td class="fw-bold">${d.availableQuantity}</td>
-          <td>${d.location || "Vijayawada"}</td>
-          <td><span class="badge ${d.availableQuantity > 0 ? "bg-success" : "bg-secondary"}">${d.status}</span></td>
-        </tr>
-      `).join("");
-    }
-
-    function renderRequests() {
-      document.getElementById("requestsList").innerHTML = state.requests.map((r) => {
-        const committed = r.reservedQuantity + r.deliveredQuantity;
-        const remaining = Math.max(0, r.requestedQuantity - committed);
-        const conflict = r.requestedQuantity < committed;
-        return `
-          <div class="col-md-6">
-            <div class="card h-100 ${conflict ? "border-danger border-2" : "shadow-sm"}">
-              <div class="card-body">
-                <div class="d-flex justify-content-between">
-                  <h5>${r.shelterName}</h5>
-                  <span class="badge ${conflict ? "bg-danger" : "bg-info text-dark"}">
-                    ${conflict ? "CONFLICT FLAGGED" : r.itemType}
-                  </span>
-                </div>
-                <p class="mb-1">
-                  Requested: <strong>${r.requestedQuantity}</strong> |
-                  Claimed/In-Transit: <strong>${r.reservedQuantity}</strong> |
-                  Delivered: <strong>${r.deliveredQuantity}</strong>
-                </p>
-                <p class="fw-bold text-primary">Remaining Need: ${remaining}</p>
-                <div class="input-group input-group-sm">
-                  <input id="edit-${r.requestId}" type="number" min="0" class="form-control" value="${r.requestedQuantity}" />
-                  <button id="btn-edit-${r.requestId}" class="btn btn-outline-dark" onclick="handleUpdateRequest('${r.requestId}')">Update Need</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function renderPickups() {
-      const activeVolunteer = volunteerSelect.value;
-      document.getElementById("pickupsList").innerHTML = state.pickups.map((p) => `
-        <div class="col-md-6">
-          <div class="card shadow-sm h-100">
-            <div class="card-body">
-              <div class="d-flex justify-content-between mb-2">
-                <h5>Pickup ${p.pickupId}</h5>
-                <span class="badge ${p.status === "AVAILABLE" ? "bg-success" : p.status === "DELIVERED" ? "bg-secondary" : "bg-primary"}">${p.status}</span>
-              </div>
-              <p class="mb-1">Donation: <code>${p.donationId}</code> → Request: <code>${p.requestId}</code></p>
-              <p class="mb-1">Quantity: <strong>${p.quantity}</strong></p>
-              <p class="mb-3">Claimed By: <strong>${p.volunteerId || "Unclaimed"}</strong></p>
-              ${p.status === "AVAILABLE"
-                ? `<button id="claim-${p.pickupId}" class="btn btn-primary w-100" onclick="handleClaim('${p.pickupId}')">Claim as ${activeVolunteer}</button>`
-                : `<div class="d-flex gap-2">
-                    <button class="btn btn-sm btn-outline-primary" ${p.status !== "CLAIMED" ? "disabled" : ""} onclick="handleStatus('${p.pickupId}', 'IN_TRANSIT')">Mark In Transit</button>
-                    <button class="btn btn-sm btn-outline-success" ${p.status === "DELIVERED" ? "disabled" : ""} onclick="handleStatus('${p.pickupId}', 'DELIVERED')">Mark Delivered</button>
-                  </div>`
-              }
-            </div>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    async function handleClaim(pickupId) {
-      const btn = document.getElementById(`claim-${pickupId}`);
-      const volunteerId = volunteerSelect.value;
-      setLoading(btn, true, `Claim as ${volunteerId}`);
-      try {
-        await api.claimPickup(pickupId, volunteerId);
-        showAlert("success", `Pickup ${pickupId} claimed by ${volunteerId}.`);
-        await syncAll();
-      } catch (err) {
-        if (err.status === 409) {
-          showAlert("danger", err.message || "Sorry, this pickup has already been claimed by another volunteer.");
-          await syncAll();
-        } else {
-          const p = state.pickups.find((x) => x.pickupId === pickupId);
-          if (p && p.status === "AVAILABLE") { p.status = "CLAIMED"; p.volunteerId = volunteerId; }
-          showAlert("warning", `Claimed locally by ${volunteerId} (backend offline).`);
-          renderPickups();
-        }
-      } finally {
-        setLoading(btn, false, `Claim as ${volunteerId}`);
-      }
-    }
-
-    async function handleUpdateRequest(requestId) {
-      const btn = document.getElementById(`btn-edit-${requestId}`);
-      const newQty = Number(document.getElementById(`edit-${requestId}`).value);
-      setLoading(btn, true, "Update Need");
-      try {
-        await api.updateRequest(requestId, { requestedQuantity: newQty });
-        showAlert("success", "Shelter requirement updated and synced.");
-        await syncAll();
-      } catch {
-        const r = state.requests.find((x) => x.requestId === requestId);
-        const committed = r.reservedQuantity + r.deliveredQuantity;
-        r.requestedQuantity = newQty;
-        showAlert(
-          newQty < committed ? "danger" : "warning",
-          newQty < committed
-            ? `Conflict Flagged: New need (${newQty}) is below ${committed} already claimed/delivered items.`
-            : "Shelter requirement updated in preview mode."
-        );
-        renderRequests();
-      } finally {
-        setLoading(btn, false, "Update Need");
-      }
-    }
-
-    async function handleStatus(pickupId, status) {
-      try {
-        await api.updatePickupStatus(pickupId, status);
-        showAlert("success", `Pickup ${pickupId} updated to ${status}.`);
-        await syncAll();
-      } catch {
-        const p = state.pickups.find((x) => x.pickupId === pickupId);
-        if (p) p.status = status;
-        renderPickups();
-        showAlert("warning", `Status set to ${status} in preview mode.`);
-      }
-    }
-
-    document.getElementById("donationForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("dSubmitBtn");
-      const payload = {
-        collectionPoint: document.getElementById("dPoint").value.trim(),
-        itemType: document.getElementById("dType").value,
-        quantity: Number(document.getElementById("dQty").value),
-        location: "Vijayawada",
-      };
-      setLoading(btn, true, "Add Donation");
-      try {
-        await api.addDonation(payload);
-        showAlert("success", "Donation saved and synced with backend.");
-        await syncAll();
-      } catch {
-        state.donations.unshift({
-          donationId: `DON-${Math.floor(100 + Math.random() * 900)}`,
-          ...payload,
-          availableQuantity: payload.quantity,
-          status: "AVAILABLE",
-        });
-        renderDonations();
-        showAlert("warning", "Donation added in preview mode (backend offline).");
-      } finally {
-        setLoading(btn, false, "Add Donation");
-        e.target.reset();
-      }
-    });
-
-    document.getElementById("requestForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById("rSubmitBtn");
-      const payload = {
-        shelterName: document.getElementById("rShelter").value.trim(),
-        itemType: document.getElementById("rType").value,
-        requestedQuantity: Number(document.getElementById("rQty").value),
-        location: "Vijayawada",
-      };
-      setLoading(btn, true, "Submit Request");
-      try {
-        await api.createRequest(payload);
-        showAlert("success", "Shelter request created and synced.");
-        await syncAll();
-      } catch {
-        state.requests.unshift({
-          requestId: `REQ-${Math.floor(200 + Math.random() * 800)}`,
-          ...payload,
-          reservedQuantity: 0,
-          deliveredQuantity: 0,
-          status: "OPEN",
-        });
-        renderRequests();
-        showAlert("warning", "Request added in preview mode (backend offline).");
-      } finally {
-        setLoading(btn, false, "Submit Request");
-        e.target.reset();
-      }
-    });
-
-    // Render immediately so table is never blank, then check backend
-    renderDonations();
-    renderRequests();
-    renderPickups();
-    syncAll();
-  </script>
 </body>
+
 </html>

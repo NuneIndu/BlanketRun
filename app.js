@@ -1,248 +1,434 @@
-// Persist only volunteerId globally in localStorage
+
+let state = {
+  donations: [],
+  requests: [],
+  pickups: []
+};
+
+let lastMatchFingerprint = null;
+let isSyncing = false;
+
 const volunteerSelect = document.getElementById("volunteerSelect");
-volunteerSelect.value = localStorage.getItem("blanketRunVolunteerId") || "Volunteer-A";
+
+// Volunteer selection
+volunteerSelect.value =
+  localStorage.getItem("blanketRunVolunteer") || "Volunteer-A";
+
 volunteerSelect.addEventListener("change", () => {
-  localStorage.setItem("blanketRunVolunteerId", volunteerSelect.value);
+  localStorage.setItem(
+    "blanketRunVolunteer",
+    volunteerSelect.value
+  );
   renderPickups();
 });
 
-// Local UI mirror (always overwritten by backend GET via syncAll)
-let state = { donations: [], requests: [], pickups: [] };
-
-const MOCK_FALLBACK = {
-  donations: [
-    { donationId: "DON-101", collectionPoint: "Benz Circle Hub", itemType: "BLANKET", quantity: 30, availableQuantity: 20, location: "Vijayawada", status: "AVAILABLE" }
-  ],
-  requests: [
-    { requestId: "REQ-201", shelterName: "Hope Night Shelter", itemType: "BLANKET", requestedQuantity: 20, reservedQuantity: 10, deliveredQuantity: 0, location: "Vijayawada", status: "PARTIALLY_CLAIMED" }
-  ],
-  pickups: [
-    { pickupId: "PKP-301", donationId: "DON-101", requestId: "REQ-201", volunteerId: null, quantity: 10, status: "AVAILABLE", claimedAt: null }
-  ]
-};
-
-function showAlert(type, text) {
+// Alert messages
+function showAlert(type, message) {
   const box = document.getElementById("alertBox");
-  box.className = `alert alert-${type} alert-dismissible fade show`;
-  document.getElementById("alertText").textContent = text;
+
+  box.className = `alert alert-${type}`;
+  document.getElementById("alertText").textContent = message;
 }
+
 function hideAlert() {
   document.getElementById("alertBox").classList.add("d-none");
 }
 
-function setLoading(btn, isLoading, label) {
-  if (!btn) return;
-  btn.disabled = isLoading;
-  btn.textContent = isLoading ? "Processing..." : label;
+// Button loading
+function setLoading(button, loading, originalText) {
+  if (!button) return;
+
+  button.disabled = loading;
+  button.textContent = loading
+    ? "Processing..."
+    : originalText;
 }
 
+// Tab navigation
 function showTab(tab) {
-  ["donations", "requests", "pickups"].forEach((t) => {
-    document.getElementById(`tab-${t}`).classList.toggle("d-none", t !== tab);
+  ["donations", "requests", "pickups"].forEach(name => {
+    document
+      .getElementById(`tab-${name}`)
+      .classList.toggle("d-none", name !== tab);
   });
+
   hideAlert();
 }
 
-// Always re-fetch truth from backend
+// Load all backend data
 async function syncAll() {
+  if (isSyncing) return;
+
+  isSyncing = true;
+
   const badge = document.getElementById("connectionBadge");
+
   try {
-    const [donations, requests, pickups] = await Promise.all([
+    const [donations, requests] = await Promise.all([
       api.getDonations(),
-      api.getRequests(),
-      api.getPickups(),
+      api.getRequests()
     ]);
-    state = { donations, requests, pickups };
+
+    // Detect newly added or updated records
+    const fingerprint = JSON.stringify({
+      donations,
+      requests
+    });
+
+    if (fingerprint !== lastMatchFingerprint) {
+      await api.generatePickups();
+      lastMatchFingerprint = fingerprint;
+    }
+
+    const pickups = await api.getPickups();
+
+    state = {
+      donations,
+      requests,
+      pickups
+    };
+
     badge.className = "badge bg-success";
     badge.textContent = "Backend Connected";
-  } catch {
-    if (state.donations.length === 0) state = structuredClone(MOCK_FALLBACK);
-    badge.className = "badge bg-warning text-dark";
-    badge.textContent = "Preview Mode (Offline)";
-  }
-  renderDonations();
-  renderRequests();
-  renderPickups();
-}
 
-function renderDonations() {
-  document.getElementById("donationsTable").innerHTML = state.donations.map((d) => `
-    <tr>
-      <td><code>${d.donationId}</code></td>
-      <td>${d.collectionPoint}</td>
-      <td>${d.itemType}</td>
-      <td>${d.quantity}</td>
-      <td class="fw-bold">${d.availableQuantity}</td>
-      <td>${d.location || "Vijayawada"}</td>
-      <td><span class="badge ${d.availableQuantity > 0 ? "bg-success" : "bg-secondary"}">${d.status}</span></td>
-    </tr>
-  `).join("");
-}
-
-function renderRequests() {
-  document.getElementById("requestsList").innerHTML = state.requests.map((r) => {
-    const committed = r.reservedQuantity + r.deliveredQuantity;
-    const remaining = Math.max(0, r.requestedQuantity - committed);
-    const conflict = r.requestedQuantity < committed;
-    return `
-      <div class="col-md-6">
-        <div class="card h-100 ${conflict ? "border-danger border-2" : "shadow-sm"}">
-          <div class="card-body">
-            <div class="d-flex justify-content-between">
-              <h5>${r.shelterName}</h5>
-              <span class="badge ${conflict ? "bg-danger" : "bg-info text-dark"}">
-                ${conflict ? "CONFLICT FLAGGED" : r.itemType}
-              </span>
-            </div>
-            <p class="mb-1">
-              Requested: <strong>${r.requestedQuantity}</strong> |
-              Claimed/In-Transit: <strong>${r.reservedQuantity}</strong> |
-              Delivered: <strong>${r.deliveredQuantity}</strong>
-            </p>
-            <p class="fw-bold text-primary">Remaining Need: ${remaining}</p>
-            <div class="input-group input-group-sm">
-              <input id="edit-${r.requestId}" type="number" min="0" class="form-control" value="${r.requestedQuantity}" />
-              <button id="btn-edit-${r.requestId}" class="btn btn-outline-dark" onclick="handleUpdateRequest('${r.requestId}')">Update Need</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join("");
-}
-
-function renderPickups() {
-  const activeVolunteer = volunteerSelect.value;
-  document.getElementById("pickupsList").innerHTML = state.pickups.map((p) => `
-    <div class="col-md-6">
-      <div class="card shadow-sm h-100">
-        <div class="card-body">
-          <div class="d-flex justify-content-between mb-2">
-            <h5>Pickup ${p.pickupId}</h5>
-            <span class="badge ${p.status === "AVAILABLE" ? "bg-success" : p.status === "DELIVERED" ? "bg-secondary" : "bg-primary"}">${p.status}</span>
-          </div>
-          <p class="mb-1">Donation: <code>${p.donationId}</code> → Request: <code>${p.requestId}</code></p>
-          <p class="mb-1">Quantity: <strong>${p.quantity}</strong></p>
-          <p class="mb-3">Claimed By: <strong>${p.volunteerId || "Unclaimed"}</strong></p>
-          ${p.status === "AVAILABLE"
-            ? `<button id="claim-${p.pickupId}" class="btn btn-primary w-100" onclick="handleClaim('${p.pickupId}')">Claim as ${activeVolunteer}</button>`
-            : `<div class="d-flex gap-2">
-                <button class="btn btn-sm btn-outline-primary" ${p.status !== "CLAIMED" ? "disabled" : ""} onclick="handleStatus('${p.pickupId}', 'IN_TRANSIT')">Mark In Transit</button>
-                <button class="btn btn-sm btn-outline-success" ${p.status === "DELIVERED" ? "disabled" : ""} onclick="handleStatus('${p.pickupId}', 'DELIVERED')">Mark Delivered</button>
-              </div>`
-          }
-        </div>
-      </div>
-    </div>
-  `).join("");
-}
-
-async function handleClaim(pickupId) {
-  const btn = document.getElementById(`claim-${pickupId}`);
-  const volunteerId = volunteerSelect.value;
-  setLoading(btn, true, `Claim as ${volunteerId}`);
-  try {
-    await api.claimPickup(pickupId, volunteerId);
-    showAlert("success", `Pickup ${pickupId} claimed by ${volunteerId}.`);
-    await syncAll();
-  } catch (err) {
-    if (err.status === 409) {
-      showAlert("danger", err.message || "Sorry, this pickup has already been claimed by another volunteer.");
-      await syncAll();
-    } else {
-      showAlert("warning", `Backend unavailable (${err.message}). Updating locally for preview.`);
-      const p = state.pickups.find((x) => x.pickupId === pickupId);
-      if (p && p.status === "AVAILABLE") { p.status = "CLAIMED"; p.volunteerId = volunteerId; }
-      renderPickups();
-    }
-  } finally {
-    setLoading(btn, false, `Claim as ${volunteerId}`);
-  }
-}
-
-async function handleUpdateRequest(requestId) {
-  const btn = document.getElementById(`btn-edit-${requestId}`);
-  const newQty = Number(document.getElementById(`edit-${requestId}`).value);
-  setLoading(btn, true, "Update Need");
-  try {
-    await api.updateRequest(requestId, { requestedQuantity: newQty });
-    showAlert("success", "Shelter requirement updated and synced.");
-    await syncAll();
-  } catch (err) {
-    const r = state.requests.find((x) => x.requestId === requestId);
-    const committed = r.reservedQuantity + r.deliveredQuantity;
-    r.requestedQuantity = newQty;
-    showAlert(
-      newQty < committed ? "danger" : "warning",
-      newQty < committed
-        ? `Conflict Flagged: New need (${newQty}) is below ${committed} already claimed/delivered items.`
-        : `Updated locally (${err.message}).`
-    );
+    renderDonations();
     renderRequests();
+    renderPickups();
+
+  } catch (error) {
+    badge.className = "badge bg-danger";
+    badge.textContent = "Backend Connection Failed";
+
+    showAlert("danger", error.message);
+
   } finally {
-    setLoading(btn, false, "Update Need");
+    isSyncing = false;
   }
 }
 
+// Display donations
+function renderDonations() {
+  const table = document.getElementById("donationsTable");
+
+  table.innerHTML = state.donations.map(d => `
+        <tr>
+            <td><code>${d.id}</code></td>
+            <td>${d.donorName}</td>
+            <td>${d.itemType}</td>
+            <td>${d.quantity}</td>
+            <td>${d.location}</td>
+        </tr>
+    `).join("");
+
+  if (!state.donations.length) {
+    table.innerHTML = `
+            <tr>
+                <td colspan="5" class="text-center">
+                    No donations available
+                </td>
+            </tr>
+        `;
+  }
+}
+
+// Display shelter requests
+function renderRequests() {
+  const container = document.getElementById("requestsList");
+
+  container.innerHTML = state.requests.map(r => `
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+
+                    <div class="d-flex justify-content-between">
+                        <h5>${r.shelterName}</h5>
+                        <span class="badge bg-info text-dark">
+                            ${r.itemType}
+                        </span>
+                    </div>
+
+                    <p>Requested Quantity:
+                        <strong>${r.quantity}</strong>
+                    </p>
+
+                    <p>Location: ${r.location}</p>
+
+                    <div class="input-group">
+                        <input
+                            id="edit-${r.id}"
+                            type="number"
+                            min="1"
+                            class="form-control"
+                            value="${r.quantity}"
+                        >
+
+                        <button
+                            id="btn-${r.id}"
+                            class="btn btn-outline-dark"
+                            onclick="handleUpdateRequest('${r.id}')"
+                        >
+                            Update Need
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    `).join("");
+
+  if (!state.requests.length) {
+    container.innerHTML =
+      "<p>No shelter requests available.</p>";
+  }
+}
+
+// Display active pickups only
+function renderPickups() {
+  const container = document.getElementById("pickupsList");
+  const volunteer = volunteerSelect.value;
+
+  // Remove delivered pickups from display
+  const activePickups = state.pickups.filter(
+    p => p.status !== "DELIVERED"
+  );
+
+  container.innerHTML = activePickups.map(p => `
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+
+                    <div class="d-flex justify-content-between mb-3">
+                        <h5>Pickup ${p.id}</h5>
+
+                        <span class="badge ${p.status === "AVAILABLE"
+      ? "bg-success"
+      : "bg-primary"
+    }">
+                            ${p.status}
+                        </span>
+                    </div>
+
+                    <p>Donation:
+                        <code>${p.donationId}</code>
+                    </p>
+
+                    <p>Shelter:
+                        <strong>${p.shelterName}</strong>
+                    </p>
+
+                    <p>Quantity:
+                        <strong>${p.quantity}</strong>
+                    </p>
+
+                    <p>Claimed By:
+                        <strong>${p.volunteerName || "Unclaimed"}</strong>
+                    </p>
+
+                    ${p.status === "AVAILABLE"
+      ? `
+                            <button
+                                id="claim-${p.id}"
+                                class="btn btn-primary w-100"
+                                onclick="handleClaim('${p.id}')"
+                            >
+                                Claim as ${volunteer}
+                            </button>
+                        `
+      : p.status === "CLAIMED"
+        ? `
+                            <button
+                                class="btn btn-outline-primary"
+                                onclick="handleStatus('${p.id}', 'IN_TRANSIT')"
+                            >
+                                Mark In Transit
+                            </button>
+                        `
+        : p.status === "IN_TRANSIT"
+          ? `
+                            <button
+                                class="btn btn-outline-success"
+                                onclick="handleStatus('${p.id}', 'DELIVERED')"
+                            >
+                                Mark Delivered
+                            </button>
+                        `
+          : ""
+    }
+
+                </div>
+            </div>
+        </div>
+    `).join("");
+
+  if (!activePickups.length) {
+    container.innerHTML =
+      "<p>No active pickups available.</p>";
+  }
+}
+
+// Claim pickup
+async function handleClaim(pickupId) {
+  const pickup = state.pickups.find(
+    p => p.id === pickupId
+  );
+
+  const volunteer = volunteerSelect.value;
+
+  if (!pickup) return;
+
+  const button = document.getElementById(
+    `claim-${pickupId}`
+  );
+
+  setLoading(button, true, `Claim as ${volunteer}`);
+
+  try {
+    await api.claimPickup(pickup, volunteer);
+
+    showAlert("success", "Pickup claimed successfully.");
+
+    await syncAll();
+
+  } catch (error) {
+    showAlert("danger", error.message);
+    await syncAll();
+  }
+}
+
+// Update pickup status
 async function handleStatus(pickupId, status) {
   try {
     await api.updatePickupStatus(pickupId, status);
-    showAlert("success", `Pickup ${pickupId} updated to ${status}.`);
+
+    showAlert(
+      "success",
+      `Pickup status updated to ${status}.`
+    );
+
     await syncAll();
-  } catch {
-    const p = state.pickups.find((x) => x.pickupId === pickupId);
-    if (p) p.status = status;
-    renderPickups();
-    showAlert("warning", `Status set to ${status} in preview mode.`);
+
+  } catch (error) {
+    showAlert("danger", error.message);
   }
 }
 
-document.getElementById("donationForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const btn = document.getElementById("dSubmitBtn");
-  const payload = {
-    collectionPoint: document.getElementById("dPoint").value.trim(),
-    itemType: document.getElementById("dType").value,
-    quantity: Number(document.getElementById("dQty").value),
-    location: "Vijayawada",
-  };
-  setLoading(btn, true, "Add Donation");
-  try {
-    await api.addDonation(payload);
-    showAlert("success", "Donation saved and synced with backend.");
-    await syncAll();
-  } catch {
-    state.donations.unshift({ donationId: `DON-${Math.floor(100 + Math.random() * 900)}`, ...payload, availableQuantity: payload.quantity, status: "AVAILABLE" });
-    renderDonations();
-    showAlert("warning", "Donation added in preview mode (backend offline).");
-  } finally {
-    setLoading(btn, false, "Add Donation");
-    e.target.reset();
-  }
-});
+// Update shelter request
+async function handleUpdateRequest(id) {
+  const request = state.requests.find(
+    r => r.id === id
+  );
 
-document.getElementById("requestForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const btn = document.getElementById("rSubmitBtn");
-  const payload = {
-    shelterName: document.getElementById("rShelter").value.trim(),
-    itemType: document.getElementById("rType").value,
-    requestedQuantity: Number(document.getElementById("rQty").value),
-    location: "Vijayawada",
-  };
-  setLoading(btn, true, "Submit Request");
-  try {
-    await api.createRequest(payload);
-    showAlert("success", "Shelter request created and synced.");
-    await syncAll();
-  } catch {
-    state.requests.unshift({ requestId: `REQ-${Math.floor(200 + Math.random() * 800)}`, ...payload, reservedQuantity: 0, deliveredQuantity: 0, status: "OPEN" });
-    renderRequests();
-    showAlert("warning", "Request added in preview mode (backend offline).");
-  } finally {
-    setLoading(btn, false, "Submit Request");
-    e.target.reset();
-  }
-});
+  const button = document.getElementById(`btn-${id}`);
 
+  const quantity = Number(
+    document.getElementById(`edit-${id}`).value
+  );
+
+  if (!request || quantity < 1) {
+    showAlert("danger", "Enter a valid quantity.");
+    return;
+  }
+
+  setLoading(button, true, "Update Need");
+
+  try {
+    await api.updateRequest(id, {
+      ...request,
+      quantity
+    });
+
+    lastMatchFingerprint = null;
+
+    showAlert("success", "Shelter request updated.");
+
+    await syncAll();
+
+  } catch (error) {
+    showAlert("danger", error.message);
+
+  } finally {
+    setLoading(button, false, "Update Need");
+  }
+}
+
+// Add donation
+document
+  .getElementById("donationForm")
+  .addEventListener("submit", async function (event) {
+
+    event.preventDefault();
+
+    const button = document.getElementById("dSubmitBtn");
+
+    const payload = {
+      donorName: document.getElementById("dPoint").value.trim(),
+      itemType: document.getElementById("dType").value,
+      quantity: Number(document.getElementById("dQty").value),
+      location: "Vijayawada"
+    };
+
+    setLoading(button, true, "Add Donation");
+
+    try {
+      await api.addDonation(payload);
+
+      lastMatchFingerprint = null;
+
+      this.reset();
+
+      showAlert("success", "Donation added successfully.");
+
+      await syncAll();
+
+    } catch (error) {
+      showAlert("danger", error.message);
+
+    } finally {
+      setLoading(button, false, "Add Donation");
+    }
+  });
+
+// Add shelter request
+document
+  .getElementById("requestForm")
+  .addEventListener("submit", async function (event) {
+
+    event.preventDefault();
+
+    const button = document.getElementById("rSubmitBtn");
+
+    const payload = {
+      shelterName: document.getElementById("rShelter").value.trim(),
+      itemType: document.getElementById("rType").value,
+      quantity: Number(document.getElementById("rQty").value),
+      location: "Vijayawada"
+    };
+
+    setLoading(button, true, "Submit Request");
+
+    try {
+      await api.createRequest(payload);
+
+      lastMatchFingerprint = null;
+
+      this.reset();
+
+      showAlert("success", "Shelter request added successfully.");
+
+      await syncAll();
+
+    } catch (error) {
+      showAlert("danger", error.message);
+
+    } finally {
+      setLoading(button, false, "Submit Request");
+    }
+  });
+
+// Initial loading
 syncAll();
+
+// Automatic refresh every 5 seconds
+setInterval(() => {
+  syncAll();
+}, 5000);
