@@ -40,18 +40,17 @@ Blanket Run provides a centralized platform to make this process easier and more
 
 
 ### Donation Management
-![Donation Management](<img width="1902" height="908" alt="image" src="https://github.com/user-attachments/assets/3e2e931e-c274-409f-96d8-c71f657195a0" />
-)
+<img width="1902" height="908" alt="image" src="https://github.com/user-attachments/assets/3e2e931e-c274-409f-96d8-c71f657195a0" />
+
 
 ### Shelter Requests
-![Shelter Requests](<img width="1873" height="895" alt="image" src="https://github.com/user-attachments/assets/0dfce50b-e46b-425e-b6c6-f264c7ddae64" />
-)
+<img width="1873" height="895" alt="image" src="https://github.com/user-attachments/assets/0dfce50b-e46b-425e-b6c6-f264c7ddae64" />
 <img width="1872" height="886" alt="image" src="https://github.com/user-attachments/assets/6845a2f0-b819-4518-8182-2326aa41291f" />
 
 
 ### Pickup Management
-![Pickup Management](<img width="1890" height="842" alt="image" src="https://github.com/user-attachments/assets/8658ea74-2e8d-452a-bd7e-4b3ba416d5bb" />
-)
+<img width="1890" height="842" alt="image" src="https://github.com/user-attachments/assets/8658ea74-2e8d-452a-bd7e-4b3ba416d5bb" />
+
 <img width="1876" height="716" alt="image" src="https://github.com/user-attachments/assets/e85cec0a-4e48-4e64-93d7-f54a9327c520" />
 <img width="1908" height="637" alt="image" src="https://github.com/user-attachments/assets/23093577-22e4-48b2-a9dd-1d967d9a1b06" />
 <img width="1897" height="645" alt="image" src="https://github.com/user-attachments/assets/94770a57-f4c1-4295-b31a-fcce353c8696" />
