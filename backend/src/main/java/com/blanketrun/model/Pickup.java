@@ -9,22 +9,24 @@ import jakarta.validation.constraints.NotBlank;
 @Entity
 public class Pickup {
 
-	@Id
-	private String id;
+    @Id
+    private String id;
 
-	@NotBlank(message = "Donation ID is required")
-	private String donationId;
+    @NotBlank(message = "Donation ID is required")
+    private String donationId;
 
-	@NotBlank(message = "Shelter name is required")
-	private String shelterName;
+    @NotBlank(message = "Shelter name is required")
+    private String shelterName;
 
-	@NotBlank(message = "Volunteer name is required")
-	private String volunteerName;
+    private String shelterRequestId;
 
-	@Min(value = 1, message = "Quantity must be at least 1")
-	private int quantity;
+    private String volunteerName;
 
-	private String status;
+    @Min(value = 1, message = "Quantity must be at least 1")
+    private int quantity;
+
+    private String status;
+
     public Pickup() {
     }
 
@@ -60,6 +62,14 @@ public class Pickup {
 
     public void setShelterName(String shelterName) {
         this.shelterName = shelterName;
+    }
+
+    public String getShelterRequestId() {
+        return shelterRequestId;
+    }
+
+    public void setShelterRequestId(String shelterRequestId) {
+        this.shelterRequestId = shelterRequestId;
     }
 
     public String getVolunteerName() {

@@ -2,6 +2,7 @@
 package com.blanketrun.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.web.bind.annotation.*;
 
@@ -29,5 +30,13 @@ public class ShelterRequestController {
     @GetMapping
     public List<ShelterRequest> getRequests() {
         return service.getRequests();
+    }
+
+    @PutMapping("/{id}")
+    public ShelterRequest updateRequest(
+            @PathVariable String id,
+            @RequestBody Map<String, Integer> data) {
+
+        return service.updateRequest(id, data.get("quantity"));
     }
 }
